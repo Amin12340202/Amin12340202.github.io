@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="viewport" content="user-scalable=no">
+</head>
+<body>
+  <canvas id="render-canvas"></canvas>
+  <div id="user-interface">
+    <img id="restart-btn" class="a-pos" src="img/restart.png" />
+    <img id="coin-img" class="a-pos" src="img/coin.png" />
+    <p id="coin-score" class="a-pos text-gradient">0</p>
+    <div id="nav-bar">
+      <img id="shop-icon" src="img/shop/shop-icon.png"/>
+      <img id="back-icon" src="img/shop/back-icon.png"/>
+      <img id="install-icon" src="img/install-icon.png" />
+    </div>
+    <div id="play-screen">
+      <p id="score" class="a-pos text-gradient">0</p>
+    </div>
+    <div id="game-over-screen">
+      <p id="game-over-info" class="game-over-p text-gradient">GAME OVER</p>
+      <p id="best-score" class="game-over-p text-gradient">BEST: 0</p>
+      <p id="now-score" class="game-over-p text-gradient">NOW: 0</p>
+      <p id="tap-info" class="game-over-p text-gradient">Tap to restart</p>
+    </div>
+    <div id="shop-screen">
+      <img id="left-arrow" onclick="arrowClick(-1)" src="img/shop/left-arrow.png"/>
+      <img id="right-arrow" onclick="arrowClick(1)" src="img/shop/right-arrow.png"/>
+      <div id="price-block">
+        <img id="lock-icon" src="img/shop/lock-icon.png"/>
+        <span id="price" class="text-gradient">10</span>
+        <img id="price-coin-img" src="img/coin.png" />
+      </div>
+    </div>
+  </div>
+  
+  </div>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap');
+    body, #render-canvas, #user-interface {
+      margin: 0;
+      width: 100%;
+      height: 100vh;
+      font-family: 'Black Ops One', cursive;
+      user-select: none;
+    }
+    body {
+      position: fixed;
+    }
+    #render-canvas {
+      outline: none;
+    }
+    /* PLAY SCREEN */
+    .a-pos {
+      position: absolute;
+    }
+    #restart-btn {
+      right: 0;
+      bottom: 0;
+      width: 200px;
+      display: none;
+    }
+    #coin-img {
+      top: 2vh;
+      right: 2vh;
+      width: 5vh;
+      opacity: 0.9;
+    }
+    #coin-score {
+      top: -5vh;
+      right: 8vh;
+      font-size: 6vh;
+    }
+    #score {
+      top: 10vh;
+      width: 100%;
+      text-align: center;
+      font-size: 8vh;
+    }
+    .text-gradient {
+      background-image: linear-gradient(#ff4885, 60%, #000b6b);
+      color: transparent;
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+    /* GAME OVER SCREEN */
+    #game-over-screen {
+      display: none;
+    }
+    .game-over-p {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+    }
+    #game-over-info {
+      top: 10vh;
+      font-size: 7vh;
+    }
+    #best-score {
+      top: 30vh;
+      font-size: 6vh;
+    }
+    #now-score {
+      top: 40vh;
+      font-size: 6vh;
+    }
+    #tap-info {
+      top: 70vh;
+      font-size: 4vh;
+      animation-name: tap-info_anim;
+      animation-duration: 2s;
+      animation-iteration-count: infinite;
+
+    }
+    /* SHOP SCREEN */
+    #shop-screen {
+      display: none;
+    }
+    #nav-bar, #shop-icon, #back-icon, #install-icon {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    #shop-icon, #back-icon, #install-icon {
+      width: 6vh;
+      padding: 1vh;
+      display: none;
+    }
+    #install-icon {
+      left: 7vh;
+      display: block;
+    }
+    @media all and (display-mode: fullscreen) {
+      #install-icon {
+        display: none;
+      }
+    }
+    #left-arrow, #right-arrow {
+      position: absolute;
+      top: 60vh;
+      width: 10vh;
+    }
+    #left-arrow {
+      left: 0;
+    }
+    #right-arrow {
+      right: 0;
+    }
+    #price-block {
+      position: absolute;
+      top: 60vh;
+      left: 0;
+      width: 40%;
+      margin-left: 30%;
+      font-size: 7vh;
+      text-align: center;
+    }
+    #lock-icon {
+      position: relative;
+      width: 10vh;
+      padding-bottom: 3vh;
+    }
+    #price-coin-img {
+      position: relative;
+      bottom: 0;
+      right: 0;
+      width: 5vh;
+    }
+    /* QR-CODE */
+    #qr-code {
+      width: 100%;
+      text-align: center;
+      margin-top: 5vh;
+      display: none;
+    }
+    #qr-code img {
+      width: 30%;
+      margin: auto;
+    }
+  
+    /* Анимации */
+    @keyframes tap-info_anim {
+      from{
+        font-size: 4vh;
+        top: 70vh;
+        opacity: 0;
+      }
+      to{
+        font-size: 4vh;
+        top: 70vh;
+        opacity: 0;
+      }
+      50%{
+        font-size: 4.5vh;
+        top: 69.5vh;
+        opacity: 1;
+      }
+    }
+  </style>
+
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/cannon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.js"></script>
+  <script src="https://cdn.babylonjs.com/materialsLibrary/babylon.waterMaterial.js"></script>
+  <script>
+    // СОЗДАНИЕ МИРА
+    let canvas = window.document.querySelector('#render-canvas');
+    // Создание движка
+    let engine = new BABYLON.Engine(canvas);
+    // Создание сцены и присоеденение ее к движку
+    let scene = new BABYLON.Scene(engine);
+    scene.clearColor = new BABYLON.Color3(0.3, 0.3, 0.3);
+    scene.enablePhysics();
+    scene.createDefaultEnvironment({
+      createSkybox: false,
+      createGround: false,
+      cameraContrast: 2.5,
+      cameraExposure: 1
+    });
+    // Создание неба
+    let skybox = new BABYLON.MeshBuilder.CreateBox('skyBox', {size: 1000}, scene);
+    let skyboxMaterial = new BABYLON.StandardMaterial('skyBox', scene);
+    skyboxMaterial.reflectionTexture = new BABYLON.CubeTexture('img/environment/TropicalSunnyDay', scene);
+    skyboxMaterial.reflectionTexture.coordinatesMode = BABYLON.Texture.SKYBOX_MODE;
+    skyboxMaterial.backFaceCulling = false;// не убирать внутренние грани
+    skybox.material = skyboxMaterial;
+    // Создание воды
+    let waterGround = new BABYLON.MeshBuilder.CreateGround('ground', {width: 512, height: 512}, scene);
+    let waterMaterial = new BABYLON.WaterMaterial('water', scene);
+    waterMaterial.bumpTexture = new BABYLON.Texture('img/environment/waterbump.png', scene);
+    waterMaterial.addToRenderList(skybox);
+    waterGround.material = waterMaterial;
+    waterGround.position = new BABYLON.Vector3(0, -3, 0);
+    // Создание поверхности морского дна
+    let ground = new BABYLON.MeshBuilder.CreateGround('ground', {width: 30, height: 30}, scene);
+    let groundMaterial = new BABYLON.StandardMaterial('material', scene);
+    groundMaterial.emissiveTexture = new BABYLON.Texture('img/environment/ground.jpg', scene);
+    ground.material = groundMaterial;
+    ground.position = new BABYLON.Vector3(0, -5, 13);
+    waterMaterial.addToRenderList(ground);
+    // Создание камеры
+    let camera = new BABYLON.FreeCamera('camera', new BABYLON.Vector3(0, 9, -16), scene);
+    camera.setTarget(new BABYLON.Vector3(0, 0, 0));
+    // Создание света
+    let light = new BABYLON.PointLight('light', new BABYLON.Vector3(10, 10, 0), scene);
+    light.intensity = 0.15;
+    // Создание генератора теней
+    let shadowGenerator = new BABYLON.ShadowGenerator(1024, light);
+    // Создание платформы и материала для нее
+    let platformArray = [];
+    const createPlatform = (zPos) => {
+      let platform = new BABYLON.MeshBuilder.CreateBox('box', {
+        width: 6,
+        height: 0.1,
+        depth: 6,
+        wrap: true
+      }, scene);
+      let boxMaterial = new BABYLON.StandardMaterial('material', scene);
+      boxMaterial.emissiveTexture = new BABYLON.Texture('img/platform.png');
+      platform.material = boxMaterial;
+      platform.receiveShadows = true;
+      platform.physicsImpostor = new BABYLON.PhysicsImpostor(
+        platform,
+        BABYLON.PhysicsImpostor.BoxImpostor,
+        {
+          mass: 0
+        },
+        scene
+      );
+      platform.position.z = zPos;
+      platformArray.push(platform);
+    }
+    // Создание монетки
+    let coinArray = [];
+    const createCoin = (pos) => {
+      BABYLON.SceneLoader.ImportMesh(
+        null,
+        'img/coin/',
+        'scene.gltf',
+        scene,
+        (meshArray) => {
+          let coin = meshArray[0];
+          coin.scaling = new BABYLON.Vector3(0.06, 0.06, 0.06);
+          coin.position = pos;
+          shadowGenerator.addShadowCaster(coin);
+          coin.receiveShadows = true;
+          coinArray.push(coin);
+          shopIcon.style.display = 'block';
+        }
+      );
+    }    
+    // Создание препятствий
+    let lastRand = 0;
+    let boxArray = [];
+    let pointArray = [];
+    let colorsArray = [
+      [0.1, 0.2, 0.35],
+      [0.15, 0.25, 0.4],
+      [0.2, 0.3, 0.45],
+      [0.25, 0.35, 0.5],
+      [0.3, 0.4, 0.55],
+    ];
+    let colorPos = 0;
+    let colorDir = 1; // -1
+    const createBox = (xPos, zPos) => {
+      let box = new BABYLON.MeshBuilder.CreateCylinder('cone',
+      {
+        // diameterTop: 0,
+        // diameterBottom: 1.5,
+        diameter: 1.5,
+        height: 1.8,
+        // arc: 0.5,
+        // enclose: true
+      },scene);
+      box.position = new BABYLON.Vector3(xPos, 0, 3+zPos);
+      box.material = new BABYLON.StandardMaterial('material', scene);
+      box.material.emissiveColor = new BABYLON.Color3(
+        colorsArray[colorPos][0],
+        colorsArray[colorPos][1],
+        colorsArray[colorPos][2],
+      );
+      box.physicsImpostor = new BABYLON.PhysicsImpostor(
+        box,
+        BABYLON.PhysicsImpostor.BoxImpostor,
+        {
+          mass: 0
+        },
+        scene
+      );
+      shadowGenerator.getShadowMap().renderList.push(box);
+      box.receiveShadows = true;
+      boxArray.push(box);
+      box.rotate(new BABYLON.Vector3(0, 0, 1), Math.PI * 0.5, BABYLON.Space.WORLD);
+      box.hasVertexAlpha = true;
+      box.visibility = 0.9;
+    }
+    const createBoxRow = (zPos) => {
+      let rand = Math.floor(Math.random() * 3);
+      while(rand === lastRand){
+        rand = Math.floor(Math.random() * 3);
+      }
+      lastRand = rand;
+      for(let i = 0; i < 3; i++){
+        if(i === rand) {
+          if(zPos === 30){
+            createCoin(new BABYLON.Vector3((i*2)-2, 0.65, 3+zPos));
+          } else if(Math.random() < 0.5) {// вероятность 50%
+            createCoin(new BABYLON.Vector3((i*2)-2, 0.65, 3+zPos));
+          }else{
+            // создание вашей модели
+          }
+          pointArray.push(new BABYLON.Vector3((i*2)-2, 0, 3+zPos));
+          continue;
+        }
+        createBox((i*2)-2, zPos);
+      }
+      if(colorPos >= colorsArray.length - 1) colorDir = -1;
+      if(colorPos <= 0) colorDir = 1;
+      colorPos += colorDir;
+    }
+    // Создание мяча и материала для него
+    const createBall = (textureNum, needPhysics = true) => {
+      let ball = new BABYLON.MeshBuilder.CreateSphere('sphere', {
+        diameter: 0.8
+      }, scene);
+      ball.position.y = 5.6;
+      let ballMaterial = new BABYLON.StandardMaterial('material', scene);
+      ballMaterial.emissiveTexture = new BABYLON.Texture(`img/shop/ball${textureNum}.jpg`, scene);
+      ball.material = ballMaterial;
+      shadowGenerator.getShadowMap().renderList.push(ball);
+      if(needPhysics) {
+        ball.physicsImpostor = new BABYLON.PhysicsImpostor(
+          ball,
+          BABYLON.PhysicsImpostor.SphereImpostor,
+          {
+            mass: 1,
+            // restitution: 4,
+            friction: 5
+          },
+          scene
+        );
+      }
+      return ball;
+    }
+
+    // АЛГОРИТМ
+    // Извлечение тегов из разметки
+    let restartBtn = window.document.querySelector('#restart-btn');
+    let scoreInfo = window.document.querySelector('#score');
+    let coinScoreInfo = window.document.querySelector('#coin-score');
+    let playScreen = window.document.querySelector('#play-screen');
+    let gameOverScreen = window.document.querySelector('#game-over-screen');
+    let bestScoreInfo = window.document.querySelector('#best-score');
+    let nowScoreInfo = window.document.querySelector('#now-score');
+    let shopIcon = window.document.querySelector('#shop-icon');
+    let backIcon = window.document.querySelector('#back-icon');
+    let shopScreen = window.document.querySelector('#shop-screen');
+    let priceBlock = window.document.querySelector('#price-block');
+    let installIcon = window.document.querySelector('#install-icon');
+    // Константы
+    const PLAY = 'play';
+    const GAME_OVER = 'game_over';
+    const IN_MOVE = 'in_move';
+    // Переменные
+    let ball = null;
+    let score = 0;
+    let coinScore = 0;
+    let state = PLAY;
+    let lastPoint = 0;
+    let nextPoint = 0;
+    let speed = 10;
+    let demoArray = [];
+    let demoTimer = null;
+    let shopState = ['1', '0', '0', '0', '0']; //1,0,0,0,0
+    let priceArray = [30, 40, 50, 60, 70];
+    let activeTexture = 0;
+    let demoPos = 0;
+    // Функции
+    const updatePriceBlock = () => {
+      (shopState[demoPos] === '1')
+        ? priceBlock.style.opacity = '0'
+        : priceBlock.style.opacity = '1';
+      window.document.querySelector('#price').innerText = priceArray[demoPos];
+    }
+    const arrowClick = (dir) => {
+      demoPos += dir;
+      if(demoPos < 0) demoPos = 4
+      else if(demoPos > 4) demoPos = 0;
+      demoArray[0].material.emissiveTexture = new BABYLON.Texture(`img/shop/ball${demoPos}.jpg`,scene);
+      updatePriceBlock();
+    }
+    const saveShopState = () => {
+      window.localStorage.setItem('shopState', shopState.join(','));
+      window.localStorage.setItem('activeTexture', activeTexture);
+    }
+    const loadShopState = () => {
+      shopState = (window.localStorage.getItem('shopState'))
+        ? window.localStorage.getItem('shopState').split(',')
+        : shopState;
+      activeTexture = (window.localStorage.getItem('activeTexture'))
+        ? Number.parseInt(window.localStorage.getItem('activeTexture'))
+        : activeTexture;
+      demoPos = activeTexture;
+    }
+    const clearArray = (array, isMesh = true) => {
+      if(isMesh) array.map(elem => elem.dispose());
+      while (array.length) array.pop();
+    }
+    const deleteDemoObjects = () => {
+      clearArray(demoArray);
+      clearInterval(demoTimer);
+    }
+    const createDemoObjects = () => {
+      for(let i = 0; i < 2; i++){
+        let ball = createBall(activeTexture, false);
+        ball.position = new BABYLON.Vector3(0, i*4, i*2);
+        ball.scaling = new BABYLON.Vector3(2, 2, 2);
+        demoArray.push(ball);
+      }
+      demoTimer = setInterval(()=>{
+        demoArray[1].rotate(
+          new BABYLON.Vector3(-1, 0, -1),
+          Math.PI * (engine.getDeltaTime()/1000),
+          BABYLON.Space.WORLD
+        )
+      }, 20);
+      updatePriceBlock();
+    }
+    const deleteGameObjects = () => {
+      ball.dispose();
+      clearArray(coinArray);
+      clearArray(boxArray);
+      clearArray(platformArray);
+      clearArray(pointArray, false);
+    }
+    const createGameObjects = () => {
+      for(let i = 0; i < 6; i++){
+        createPlatform(i*6);
+        if(i === 0) continue;
+        createBoxRow(i*6);
+      }
+      lastPoint = 0;
+      nextPoint = pointArray[0].x;
+      ball = createBall(activeTexture);
+      score = 0;
+      scoreInfo.innerText = `${score}`;
+      speed = 10;
+    }
+    const newRoadBlock = (zPos) => {
+      createPlatform(zPos*6);
+      createBoxRow(zPos*6);
+    }
+    const saveCoinScore = () => {
+      window.localStorage.setItem('coinScore', coinScore);
+    }
+    const loadCoinScore = () => {
+      coinScore = (window.localStorage.getItem('coinScore'))
+        ? window.localStorage.getItem('coinScore')
+        : 0
+      ;
+      coinScoreInfo.innerText = coinScore;
+    }
+    const saveBestScore = () => {
+      window.localStorage.setItem('bestScore', score);
+    }
+    const loadBestScore = () => {
+      return (window.localStorage.getItem('bestScore'))
+        ? window.localStorage.getItem('bestScore')
+        : 0
+      ;
+    }
+    const setGameOverScreen = () => {
+      state = GAME_OVER;
+      playScreen.style.display = 'none';
+      gameOverScreen.style.display = 'block';
+      let bestScore = loadBestScore();
+      if(score > bestScore){
+        saveBestScore();
+        bestScore = score;
+        bestScoreInfo.style.backgroundImage = 'linear-gradient(#ff4885, 80%, #000b6b)';
+        nowScoreInfo.style.backgroundImage = 'linear-gradient(#ff4885, 80%, #000b6b)';
+      }
+      bestScoreInfo.innerText = `BEST: ${bestScore}`;
+      nowScoreInfo.innerText = `NOW: ${score}`;
+    }
+    loadShopState();
+    loadCoinScore();
+    createGameObjects();
+    // Встроенные функции Babylon.js
+    scene.registerBeforeRender(()=>{
+      if(ball.getAbsolutePosition().y <= 0) setGameOverScreen();
+      for(let i = 0; i < boxArray.length; i++){
+        if(ball.intersectsMesh(boxArray[i], true)){
+          boxArray[i].material.emissiveColor = new BABYLON.Color3(0.5, 0, 0);
+          setGameOverScreen();
+        }
+      }
+      for(let i = 0; i < coinArray.length; i++){
+        if(ball.intersectsMesh(coinArray[i], false)){
+          coinScore++;
+          coinScoreInfo.innerText = coinScore;
+          saveCoinScore();
+          coinArray[i].dispose();
+          coinArray.splice(i, 1);
+        }
+      }
+      for(let i = 0; i < pointArray.length; i++){
+        if(ball.intersectsPoint(pointArray[i])){
+          lastPoint = pointArray[i].x;
+          nextPoint = pointArray[i+1].x;
+          pointArray.splice(i, 1);
+          score++;
+          scoreInfo.innerText = score;
+          if(pointArray.length <= 4){
+            newRoadBlock((pointArray[pointArray.length-1].z+3)/6);
+          }
+        }
+      }
+      skybox.position.z = ball.getAbsolutePosition().z;
+      waterGround.position.z = ball.getAbsolutePosition().z;
+      ground.position.z = ball.getAbsolutePosition().z+13;
+      camera.position.z = ball.getAbsolutePosition().z - 12;
+      light.position.z = ball.getAbsolutePosition().z;
+    });
+    engine.runRenderLoop(()=>scene.render());
+    
+    // ОБРАБОТЧИКИ СОБЫТИЙ
+    restartBtn.addEventListener('click', () => window.location.reload());    
+    priceBlock.addEventListener('click', () => {
+      if(shopState[demoPos] === '0'){
+        if(priceArray[demoPos] <= coinScore){
+          coinScore -= priceArray[demoPos];
+          coinScoreInfo.innerText = coinScore;
+          saveCoinScore();
+          shopState[demoPos] = '1';
+          saveShopState();
+          updatePriceBlock();
+        }
+      }else{
+        activeTexture = demoPos;
+        saveShopState();
+        demoArray[1].material.emissiveTexture = new BABYLON.Texture(`img/shop/ball${activeTexture}.jpg`, scene);
+      }
+    });
+    shopIcon.addEventListener('click', () => {
+      if(state !== IN_MOVE){
+        shopIcon.style.display = 'none';
+        backIcon.style.display = 'block';
+        playScreen.style.display = 'none';
+        shopScreen.style.display = 'block';
+        deleteGameObjects();
+        createDemoObjects();
+      }
+    });
+    backIcon.addEventListener('click', () => {
+      backIcon.style.display = 'none'; 
+      shopIcon.style.display = 'block'; 
+      shopScreen.style.display = 'none';
+      playScreen.style.display = 'block';
+      demoPos = activeTexture;
+      deleteDemoObjects();
+      createGameObjects();    
+    });    
+
+    // ОБРАБОТЧИКИ СОБЫТИЙ
+
+    restartBtn.addEventListener('click', () => window.location.reload());
+    let isPointerDown = false;
+    canvas.addEventListener('pointerdown', (event) => {
+      if(state !== GAME_OVER){
+      isPointerDown = true;
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      if(x > canvas.width / 2) {
+        ball.physicsImpostor.applyImpulse(
+          new BABYLON.Vector3(10, 0, 0),
+          ball.getAbsolutePosition()
+        );
+      } else {
+        ball.physicsImpostor.applyImpulse(
+          new BABYLON.Vector3(-10, 0, 0),
+          ball.getAbsolutePosition()
+        );}
+        }else{
+        window.location.reload();
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      isPointerDown = false;
+      ball.physicsImpostor.setLinearVelocity(new BABYLON.Vector3(0, 0, 5));
+      ball.physicsImpostor.setAngularVelocity(new BABYLON.Vector3(0, 0, 0));
+    });
+    window.addEventListener('resize', () => {
+      engine.resize();
+    });
+  // УСТАНОВКА
+    let defaultInstallEvent = null;
+    window.addEventListener('beforeinstallprompt', (event) =>{
+      event.preventDefault();
+      defaultInstallEvent = event;
+    });
+    installIcon.addEventListener('click', () => {
+      defaultInstallEvent.prompt();
+      installIcon.style.display = 'none';
+      defaultInstallEvent = null;
+    });
+  </script>
+</body>
+</html>

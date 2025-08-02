@@ -1,0 +1,13 @@
+{
+    "name": "3d",
+    "start_url": "web1.html",
+    "display": "fullscreen",
+    "orientation": "portrait",
+    "icons": [
+      {
+        "src": "img/icon.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      }
+    ]
+  }
