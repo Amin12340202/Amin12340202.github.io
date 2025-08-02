@@ -1,6 +1,6 @@
 {
     "name": "3d",
-    "start_url": "web1.html",
+    "start_url": "index.html",
     "display": "fullscreen",
     "orientation": "portrait",
     "icons": [
@@ -10,4 +10,5 @@
         "type": "image/png"
       }
     ]
+
   }
